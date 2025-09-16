@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import getSessions from "../services/getSesions";
 import { CiTrash } from "react-icons/ci";
+import axios from "axios";
 
 type Session = {
   sessionId: string;
@@ -19,7 +20,6 @@ const Sidebar = () => {
   const loadSessions = async () => {
     setLoading(true);
     const res = await getSessions();
-    console.log(res);
     setSessions(res);
     setLoading(false);
   };
@@ -31,7 +31,15 @@ const Sidebar = () => {
       setActiveSessionId(sessId ? sessId : "");
     }
     loadSessions();
-  }, []);
+  }, [pathname]);
+
+  const deleteSession = async (id: string) => {
+    setSessions((prevSessions) =>
+      prevSessions.filter((s) => s.sessionId !== id)
+    );
+
+    await axios.delete(`http://localhost:8080/api/v1/session/${id}`);
+  };
 
   return (
     <div className="w-64 bg-white shadow-md flex flex-col">
@@ -54,7 +62,7 @@ const Sidebar = () => {
           sessions.map((s) => (
             <div
               key={s.sessionId}
-              className={`p-3 cursor-pointer ${
+              className={`p-3 cursor-pointer flex justify-between items-center ${
                 s.sessionId === activeSessionId
                   ? "bg-blue-100 font-semibold"
                   : "hover:bg-gray-100"
@@ -62,7 +70,11 @@ const Sidebar = () => {
               onClick={() => navigate(`/c/${s.sessionId}`)}
             >
               <p>{s.text.slice(0, 20)}...</p>
-              <CiTrash size={20} color="red" />
+              <CiTrash
+                size={20}
+                color="red"
+                onClick={() => deleteSession(s.sessionId)}
+              />
             </div>
           ))
         )}

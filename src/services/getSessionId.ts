@@ -1,17 +1,21 @@
 import axios from "axios";
 
-const getSessionId = async (query: string) => {
+const getSessionId = async (sessionId: string, input: string) => {
   try {
     const reqOptions = {
       url: "http://localhost:8080/api/v1/chat",
       method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
       data: JSON.stringify({
-        query,
+        sessionId: sessionId,
+        message: input,
       }),
     };
 
     const response = await axios.request(reqOptions);
-    return response.data.sessionId;
+    return response.data.data.sessionId;
   } catch (error) {
     console.error("Failed to get chat id: ", error);
     return null;

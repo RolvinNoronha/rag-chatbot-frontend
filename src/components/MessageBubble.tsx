@@ -1,12 +1,10 @@
-import type { ContentContent } from "../interfaces";
-
-export default function MessageBubble({
+const MessageBubble = ({
   role,
   content,
 }: {
   role: string;
-  content: string | ContentContent;
-}) {
+  content: string;
+}) => {
   const isUser = role === "user";
   const isModel = role === "model" || role === "bot";
 
@@ -21,10 +19,10 @@ export default function MessageBubble({
             : "bg-gray-200 text-gray-800"
         }`}
       >
-        {typeof content === "string"
-          ? content
-          : content.candidates[0].content.parts[0].text}
+        {content}
       </div>
     </div>
   );
-}
+};
+
+export default MessageBubble;

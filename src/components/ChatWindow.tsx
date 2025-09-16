@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import getMessages from "../services/getMessages";
 import MessageBubble from "./MessageBubble";
@@ -18,12 +18,12 @@ const ChatWindow = () => {
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
-  const eventSourceRef = useRef<EventSource | null>(null);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (input.trim()) {
       setMessages((prev) => [...prev, { role: "user", content: input }]);
+      await getSessionId(activeSessionId, input);
       setInput("");
     }
   };
@@ -31,7 +31,6 @@ const ChatWindow = () => {
   const loadMessages = async (sessId: string) => {
     setLoading(true);
     const res = await getMessages(sessId);
-    // console.log(res);
     setMessages(res);
     setLoading(false);
   };
@@ -45,28 +44,33 @@ const ChatWindow = () => {
     }
   }, [pathname]);
 
-  const streamMessage = async () => {
+  const streamMessage = async (id: string, input: string) => {
     // Start SSE stream
     setIsStreaming(true);
-    const res = await getResponse(activeSessionId, input);
+    const res = await getResponse(id, input);
     setIsStreaming(false);
 
     if (res !== null) {
-      setMessages((prevMsgs) => [...prevMsgs, res]);
+      setMessages((prevMsgs) => [...prevMsgs, ...res]);
     }
   };
 
   useEffect(() => {
-    if (messages.length > 0) {
+    if (messages.length > 0 && activeSessionId) {
       if (messages[messages.length - 1].role === "user") {
-        getSessionId(input);
-        streamMessage();
+        // getSessionId(activeSessionId, messages[messages.length - 1].content);
+        streamMessage(activeSessionId, messages[messages.length - 1].content);
       }
     }
   }, [messages]);
 
   return (
-    <div className="flex flex-col flex-1">
+    <div className="relative flex flex-col flex-1">
+      {loading || isStreaming ? (
+        <div className="absolute top-[50%] left-[50%] transform-x-[-50]">
+          <p>Loading...</p>
+        </div>
+      ) : null}
       {/* Messages */}
       <div className="flex-1 overflow-y-auto p-6 space-y-3 bg-gray-50">
         {messages.map((m, i) => (
@@ -90,7 +94,7 @@ const ChatWindow = () => {
           type="submit"
           className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
         >
-          Send
+          {isStreaming || loading ? "Loading..." : "Send"}
         </button>
       </form>
     </div>
