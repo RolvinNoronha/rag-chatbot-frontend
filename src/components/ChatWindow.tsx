@@ -1,23 +1,69 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router";
+import getMessages from "../services/getMessages";
 import MessageBubble from "./MessageBubble";
-import type { Message } from "../interfaces";
+import getSessionId from "../services/getSessionId";
+import getResponse from "../services/getResponse";
 
-export default function ChatWindow({
-  messages,
-  onSendMessage,
-}: {
-  messages: Message[];
-  onSendMessage: (text: string) => void;
-}) {
+type MessageType = {
+  role: string;
+  content: string;
+};
+
+const ChatWindow = () => {
+  const { pathname } = useLocation();
+
+  const [activeSessionId, setActiveSessionId] = useState<string>("");
+  const [messages, setMessages] = useState<MessageType[]>([]);
   const [input, setInput] = useState("");
+  const [isStreaming, setIsStreaming] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(false);
+  const eventSourceRef = useRef<EventSource | null>(null);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (input.trim()) {
-      onSendMessage(input.trim());
+      setMessages((prev) => [...prev, { role: "user", content: input }]);
       setInput("");
     }
   };
+
+  const loadMessages = async (sessId: string) => {
+    setLoading(true);
+    const res = await getMessages(sessId);
+    // console.log(res);
+    setMessages(res);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    if (pathname) {
+      const splits = pathname.split("/");
+      const sessId = splits[splits.length - 1];
+      setActiveSessionId(sessId ? sessId : "");
+      loadMessages(sessId);
+    }
+  }, [pathname]);
+
+  const streamMessage = async () => {
+    // Start SSE stream
+    setIsStreaming(true);
+    const res = await getResponse(activeSessionId, input);
+    setIsStreaming(false);
+
+    if (res !== null) {
+      setMessages((prevMsgs) => [...prevMsgs, res]);
+    }
+  };
+
+  useEffect(() => {
+    if (messages.length > 0) {
+      if (messages[messages.length - 1].role === "user") {
+        getSessionId(input);
+        streamMessage();
+      }
+    }
+  }, [messages]);
 
   return (
     <div className="flex flex-col flex-1">
@@ -40,6 +86,7 @@ export default function ChatWindow({
           onChange={(e) => setInput(e.target.value)}
         />
         <button
+          disabled={isStreaming || loading || !input}
           type="submit"
           className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
         >
@@ -48,4 +95,6 @@ export default function ChatWindow({
       </form>
     </div>
   );
-}
+};
+
+export default ChatWindow;
