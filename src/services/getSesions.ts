@@ -2,7 +2,8 @@ import axios from "axios";
 
 const getSessions = async () => {
   try {
-    const response = await axios.get("http://localhost:8080/api/v1/sessions");
+    const baseUrl = import.meta.env.VITE_BASE_URL;
+    const response = await axios.get(`${baseUrl}/api/v1/sessions`);
     return response.data.data.sessions;
   } catch (error) {
     console.error("Failed to fetch sessions: ", error);

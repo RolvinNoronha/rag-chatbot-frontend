@@ -6,9 +6,11 @@ const getResponse = async (id: string, query: string) => {
     message: query,
   });
 
+  const baseUrl = import.meta.env.VITE_BASE_URL;
+
   const config = {
     method: "POST",
-    url: "http://localhost:8080/api/v1/stream-chat",
+    url: `${baseUrl}/api/v1/stream-chat`,
     headers: {
       "Content-Type": "application/json",
     },

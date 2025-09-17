@@ -38,7 +38,11 @@ const Sidebar = () => {
       prevSessions.filter((s) => s.sessionId !== id)
     );
 
-    await axios.delete(`http://localhost:8080/api/v1/session/${id}`);
+    const baseUrl = import.meta.env.VITE_BASE_URL;
+    await axios.delete(`${baseUrl}/api/v1/session/${id}`);
+    if (activeSessionId == id) {
+      navigate("/");
+    }
   };
 
   return (

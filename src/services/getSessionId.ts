@@ -2,8 +2,9 @@ import axios from "axios";
 
 const getSessionId = async (sessionId: string, input: string) => {
   try {
+    const baseUrl = import.meta.env.VITE_BASE_URL;
     const reqOptions = {
-      url: "http://localhost:8080/api/v1/chat",
+      url: `${baseUrl}/api/v1/chat`,
       method: "POST",
       headers: {
         "Content-Type": "application/json",
